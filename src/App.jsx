@@ -6,6 +6,7 @@ import TraditionsPage from './pages/TraditionsPage.jsx';
 import RemedyDetailPage from './pages/RemedyDetailPage.jsx';
 import RemedyShelfPage from './pages/RemedyShelfPage.jsx';
 import { getSavedComparisons, getSavedRemedies } from './data/shelfStorage.js';
+import { COMPARE_TRAY_KEY, getCompareTray, saveCompareTray } from './data/compareStorage.js';
 import './remedy-features.css';
 
 const DISCLAIMER_KEY = 'rr-disclaimer-accepted';
@@ -205,8 +206,24 @@ function ErrorPage() {
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState(getCompareTray);
   const [activeGoalId, setActiveGoalId] = useState(null);
+  const [compareStorageError, setCompareStorageError] = useState('');
+
+  useEffect(() => {
+    setCompareStorageError(saveCompareTray(selectedIds) ? '' :
+      'Your compare tray could not be saved in this browser. It may reset when you refresh.');
+  }, [selectedIds]);
+
+  useEffect(() => {
+    const update = (event) => {
+      if (event.key === COMPARE_TRAY_KEY || event.key === null) {
+        setSelectedIds(getCompareTray());
+      }
+    };
+    window.addEventListener('storage', update);
+    return () => window.removeEventListener('storage', update);
+  }, []);
 
   function addToCompare(id) {
     setSelectedIds((current) => {
@@ -238,9 +255,9 @@ function App() {
       <Navigation />
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/remedies" element={<RemediesPage selectedIds={selectedIds} addToCompare={addToCompare} activeGoalId={activeGoalId} onGoalChange={setActiveGoalId} />} />
+        <Route path="/remedies" element={<RemediesPage selectedIds={selectedIds} addToCompare={addToCompare} activeGoalId={activeGoalId} onGoalChange={setActiveGoalId} storageError={compareStorageError} />} />
         <Route path="/remedies/:remedyId" element={<RemedyDetailPage />} />
-        <Route path="/compare" element={<ComparePage selectedIds={selectedIds} onRemove={removeFromCompare} />} />
+        <Route path="/compare" element={<ComparePage selectedIds={selectedIds} onRemove={removeFromCompare} storageError={compareStorageError} />} />
         <Route path="/traditions" element={<TraditionsPage />} />
         <Route
           path="/shelf"

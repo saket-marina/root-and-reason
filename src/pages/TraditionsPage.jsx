@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { remedies, sourceById, traditions } from '../data/catalog.js';
 import { countriesByRegion } from '../data/regionCountries.js';
@@ -328,6 +328,11 @@ export default function TraditionsPage() {
   const [view, setView] = useState('list');
   const [mapReturnView, setMapReturnView] = useState('list');
   const [mapInitialRegionNames, setMapInitialRegionNames] = useState([]);
+
+  useEffect(() => {
+    if (view === 'detail') window.scrollTo(0, 0);
+  }, [view, selectedId]);
+
   const cultureTraditions = useMemo(() => traditions.filter((tradition) =>
     tradition.type === 'documented_traditional_use'), []);
   const filteredTraditions = useMemo(() => {

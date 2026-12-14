@@ -81,3 +81,11 @@ export function removeSavedComparison(id) {
 export function clearShelf() {
   return saveShelf({ [REMEDIES_KEY]: [], [COMPARISONS_KEY]: [] });
 }
+
+export function clearSavedRemedies() {
+  return saveItems(REMEDIES_KEY, []);
+}
+
+export function clearSavedComparisons() {
+  return saveItems(COMPARISONS_KEY, []);
+}

@@ -4,7 +4,7 @@ import HealthGoalCard from '../components/HealthGoalCard.jsx';
 import RemedyCard from '../components/RemedyCard.jsx';
 import { fetchRemedyCatalog, findRemediesForGoal, searchCatalog } from '../data/remedyService.js';
 
-export default function RemediesPage({ selectedIds = [], addToCompare = null, activeGoalId, onGoalChange }) {
+export default function RemediesPage({ selectedIds = [], addToCompare = null, removeFromCompare = null, activeGoalId, onGoalChange }) {
   const [catalog, setCatalog] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
@@ -50,6 +50,7 @@ export default function RemediesPage({ selectedIds = [], addToCompare = null, ac
     const isSelected = selectedIds.includes(remedy.id);
     return {
       onCompare: addToCompare,
+      onRemove: isSelected ? removeFromCompare : null,
       compareDisabled: isSelected || selectedIds.length >= 4,
       compareLabel: isSelected ? 'Added to compare' : 'Compare',
     };

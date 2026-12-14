@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchRemedyCatalog } from '../data/remedyService.js';
 import {
-  clearShelf, getSavedComparisons, getSavedRemedies,
+  clearShelf, clearSavedComparisons, clearSavedRemedies, getSavedComparisons, getSavedRemedies,
   removeSavedComparison, removeSavedRemedy,
 } from '../data/shelfStorage.js';
 
@@ -12,7 +12,7 @@ export default function RemedyShelfPage({ openComparison }) {
   const [savedRemedies, setSavedRemedies] = useState(getSavedRemedies);
   const [comparisons, setComparisons] = useState(getSavedComparisons);
   const [query, setQuery] = useState('');
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(null);
   const [message, setMessage] = useState('');
   const clearDialogRef = useRef(null);
 
@@ -59,19 +59,56 @@ export default function RemedyShelfPage({ openComparison }) {
   }
 
   function handleClear() {
-    setConfirmClear(false);
-    if (!clearShelf()) {
+    const choice = confirmClear;
+
+    const success = choice === 'remedies'
+      ? clearSavedRemedies()
+      : choice === 'comparisons'
+        ? clearSavedComparisons()
+        : clearShelf();
+
+    setConfirmClear(null);
+
+    if (!success) {
       setMessage('Could not clear browser storage.');
       return;
     }
 
-    setMessage('Your Shelf has been cleared.');
+    setMessage(
+      choice === 'remedies'
+        ? 'Saved remedies have been cleared.'
+        : choice === 'comparisons'
+          ? 'Saved comparisons have been cleared.'
+          : 'Your Shelf has been cleared.'
+    );
   }
 
   const names = (ids) => ids.map((id) => catalog?.remedies.find((r) => r.id === id)?.name || 'Unavailable remedy').join(', ');
   const term = query.trim().toLowerCase();
-  const visibleRemedies = savedRemedies.filter((id) => !term || (catalog?.remedies.find((r) => r.id === id)?.name || id).toLowerCase().includes(term));
-  const visibleComparisons = comparisons.filter((item) => !term || names(item.remedyIds).toLowerCase().includes(term));
+  const visibleRemedies = savedRemedies.filter((id) => {
+    if (!term) return true;
+
+    const remedy = catalog?.remedies.find((r) => r.id === id);
+    const remedyName = (remedy?.name || id).toLowerCase();
+
+    const goalNames = (remedy?.goalIds || [])
+      .map((goalId) => catalog?.goals.find((goal) => goal.id === goalId)?.name)
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return remedyName.includes(term) || goalNames.includes(term);
+  });
+  const visibleComparisons = comparisons.filter((item) => {
+    if (!term) return true;
+
+    const remedyNames = names(item.remedyIds).toLowerCase();
+    const goalName = catalog?.goals.find(
+      (goal) => goal.id === item.goalId
+    )?.name.toLowerCase() || '';
+
+    return remedyNames.includes(term) || goalName.includes(term);
+  });  
   const hasItems = savedRemedies.length + comparisons.length > 0;
 
   return (
@@ -92,9 +129,9 @@ export default function RemedyShelfPage({ openComparison }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by remedy name"
+          placeholder="Search by remedy or health goal"
         />
-        <button type="button" className="button button-secondary shelf-clear-button" onClick={() => setConfirmClear(true)}>Clear all saved items</button>
+        <button type="button" className="button button-secondary shelf-clear-button" onClick={() => setConfirmClear('all')}>Clear all saved items</button>
       </>}
       {!hasItems ? <div className="coming-soon-card">
         <h2>Your Shelf is empty</h2>
@@ -104,6 +141,15 @@ export default function RemedyShelfPage({ openComparison }) {
         {term && visibleRemedies.length + visibleComparisons.length === 0 && <p className="rr-feedback">No saved items match “{query}”.</p>}
         <section aria-labelledby="shelf-remedies-heading">
           <h2 id="shelf-remedies-heading">Saved remedies ({savedRemedies.length})</h2>
+          {savedRemedies.length > 0 && (
+            <button
+              type="button"
+              className="button button-secondary shelf-clear-button"
+              onClick={() => setConfirmClear('remedies')}
+            >
+              Clear saved remedies
+            </button>
+          )}
           {!savedRemedies.length && <p>No remedies saved yet.</p>}
           <div className="shelf-list">{visibleRemedies.map((id) => {
             const remedy = catalog?.remedies.find((item) => item.id === id);
@@ -119,6 +165,15 @@ export default function RemedyShelfPage({ openComparison }) {
         </section>
         <section aria-labelledby="shelf-comparisons-heading">
           <h2 id="shelf-comparisons-heading">Saved comparisons ({comparisons.length})</h2>
+          {comparisons.length > 0 && (
+            <button
+              type="button"
+              className="button button-secondary shelf-clear-button"
+              onClick={() => setConfirmClear('comparisons')}
+            >
+              Clear saved comparisons
+            </button>
+          )}
           {!comparisons.length && <p>No comparisons saved yet.</p>}
           <div className="shelf-list">{visibleComparisons.map((item) => {
             const missing = item.remedyIds.some((id) => !catalog?.remedies.some((remedy) => remedy.id === id));
@@ -138,15 +193,32 @@ export default function RemedyShelfPage({ openComparison }) {
         ref={clearDialogRef}
         className="shelf-confirm"
         aria-labelledby="shelf-confirm-title"
-        onClose={() => setConfirmClear(false)}
+        onClose={() => setConfirmClear(null)}
       >
-        <h2 id="shelf-confirm-title">Clear your whole Shelf?</h2>
-        <p>This removes all saved remedies and comparisons from this browser.</p>
+        <h2 id="shelf-confirm-title">
+          {confirmClear === 'remedies'
+            ? 'Clear saved remedies?'
+            : confirmClear === 'comparisons'
+              ? 'Clear saved comparisons?'
+              : 'Clear your whole Shelf?'}
+        </h2>
+
+        <p>
+          {confirmClear === 'remedies'
+            ? `This removes ${savedRemedies.length} saved remedies. Your comparisons will stay.`
+            : confirmClear === 'comparisons'
+              ? `This removes ${comparisons.length} saved comparisons. Your remedies will stay.`
+              : `This removes all ${savedRemedies.length} saved remedies and ${comparisons.length} saved comparisons from this browser.`}
+        </p>
         <div className="shelf-actions">
           <button type="button" className="button button-primary" onClick={handleClear}>
-            Yes, clear all
+            {confirmClear === 'remedies'
+              ? 'Yes, clear remedies'
+              : confirmClear === 'comparisons'
+                ? 'Yes, clear comparisons'
+                : 'Yes, clear all'}
           </button>
-          <button type="button" className="button button-secondary" onClick={() => setConfirmClear(false)}>
+          <button type="button" className="button button-secondary" onClick={() => setConfirmClear(null)}>
             Cancel
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { remedies, sourceById, traditions } from '../data/catalog.js';
 import { countriesByRegion } from '../data/regionCountries.js';
 import { supplementalCountryShapes } from '../data/supplementalCountryShapes.js';
@@ -175,7 +175,12 @@ function TraditionDetails({ tradition, onBack, onOpenMap }) {
   );
 }
 
-function OriginMap({ onBack, initialRegionNames = [] }) {
+function OriginMap({
+  onBack,
+  initialRegionNames = [],
+  initialCountryName = '',
+  onSelectionChange,
+}) {
   const sourceRegions = useMemo(() => {
     const uniqueRegions = new Map();
     traditions.forEach((tradition) => tradition.associations.forEach((association) => {
@@ -192,8 +197,14 @@ function OriginMap({ onBack, initialRegionNames = [] }) {
   ]).filter(([, regions]) => regions.length)), [sourceRegions]);
   const mapCountries = useMemo(() => [...worldCountries, ...supplementalCountryShapes]
     .filter((country) => regionsByCountry[country.name]), [regionsByCountry]);
-  const [selectedRegionNames, setSelectedRegionNames] = useState(initialRegionNames);
-  const [selectedCountryName, setSelectedCountryName] = useState('');
+  const [selectedRegionNames, setSelectedRegionNames] = useState(() =>
+    initialCountryName
+      ? regionsByCountry[initialCountryName] || []
+      : initialRegionNames
+  );
+
+  const [selectedCountryName, setSelectedCountryName] =
+    useState(initialCountryName);
   const [hoveredCountryName, setHoveredCountryName] = useState('');
   const [mapFailed, setMapFailed] = useState(false);
   const highlightedCountries = hoveredCountryName ? new Set([hoveredCountryName]) : new Set();
@@ -204,14 +215,30 @@ function OriginMap({ onBack, initialRegionNames = [] }) {
   const resultCards = useMemo(() => makeRegionRemedyCards(selectedRegionNames), [selectedRegionNames]);
 
   function selectCountry(countryName) {
+    const regionNames = regionsByCountry[countryName] || [];
+
     setSelectedCountryName(countryName);
-    setSelectedRegionNames(regionsByCountry[countryName] || []);
+    setSelectedRegionNames(regionNames);
+    onSelectionChange(countryName, regionNames);
   }
 
   function selectRegion(regionName) {
     setSelectedCountryName('');
     setSelectedRegionNames([regionName]);
+    onSelectionChange('', [regionName]);
   }
+
+  const returnParams = new URLSearchParams({ view: 'map' });
+
+  if (selectedCountryName) {
+    returnParams.set('country', selectedCountryName);
+  } else {
+    selectedRegionNames.forEach((region) => {
+      returnParams.append('region', region);
+    });
+  }
+
+  const returnToMap = `/traditions?${returnParams.toString()}`;
 
   return (
     <section className="rr-origin-map-view" aria-labelledby="rr-origin-map-title">
@@ -297,7 +324,7 @@ function OriginMap({ onBack, initialRegionNames = [] }) {
                           <p className="rr-tradition-kind">{card.regions.join(' · ')} · {card.contextTypes.map((type) => contextLabels[type] || 'Cultural context').join(' · ')}</p>
                           <h4>{card.remedy.name}</h4>
                         </div>
-                        <Link className="button button-secondary rr-remedy-detail-button" to={remedyDetailPath(card.remedy)}>View remedy →</Link>
+                        <Link className="button button-secondary rr-remedy-detail-button" to={remedyDetailPath(card.remedy)} state={{ from: returnToMap }}>View remedy →</Link>
                       </div>
                       {card.communities.length > 0 && <p className="rr-tradition-communities">{card.communities.join(', ')}</p>}
                       <p>{card.claimText || 'No story is available for this source record.'}</p>
@@ -323,16 +350,17 @@ function OriginMap({ onBack, initialRegionNames = [] }) {
 }
 
 export default function TraditionsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const showingMap = searchParams.get('view') === 'map';
+  const initialCountry = searchParams.get('country') || '';
+  const initialRegions = searchParams.getAll('region');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const [view, setView] = useState('list');
   const [mapReturnView, setMapReturnView] = useState('list');
-  const [mapInitialRegionNames, setMapInitialRegionNames] = useState([]);
-
   useEffect(() => {
     if (view === 'detail') window.scrollTo(0, 0);
   }, [view, selectedId]);
-
   const cultureTraditions = useMemo(() => traditions.filter((tradition) =>
     tradition.type === 'documented_traditional_use'), []);
   const filteredTraditions = useMemo(() => {
@@ -343,10 +371,23 @@ export default function TraditionsPage() {
   const selectedTradition = traditions.find((tradition) => tradition.id === selectedId);
   const heroRemedy = remedies.find((remedy) => remedy.image);
 
+  function rememberMapSelection(countryName, regionNames) {
+    const params = new URLSearchParams({ view: 'map' });
+
+    if (countryName) {
+      params.set('country', countryName);
+    } else {
+      regionNames.forEach((region) => {
+        params.append('region', region);
+      });
+    }
+
+    setSearchParams(params, { replace: true });
+  }
+
   function openMap(regionNames = []) {
     setMapReturnView(view);
-    setMapInitialRegionNames(regionNames);
-    setView('map');
+    rememberMapSelection('', regionNames);
   }
 
   function openTradition(id) {
@@ -360,6 +401,7 @@ export default function TraditionsPage() {
 
   function backFromMap() {
     setView(mapReturnView === 'detail' && selectedTradition ? 'detail' : 'list');
+    setSearchParams({}, { replace: true });
   }
 
   return (
@@ -368,10 +410,19 @@ export default function TraditionsPage() {
       <h1>Traditions</h1>
       <p className="subpage-intro">Explore the cultural traditions and regions connected with remedies.</p>
 
-      {view === 'detail' && selectedTradition ? (
-        <TraditionDetails tradition={selectedTradition} onBack={backToList} onOpenMap={openMap} />
-      ) : view === 'map' ? (
-        <OriginMap onBack={backFromMap} initialRegionNames={mapInitialRegionNames} />
+      {!showingMap && view === 'detail' && selectedTradition ? (
+        <TraditionDetails
+          tradition={selectedTradition}
+          onBack={backToList}
+          onOpenMap={openMap}
+        />
+      ) : showingMap ? (
+        <OriginMap
+          onBack={backFromMap}
+          initialRegionNames={initialRegions}
+          initialCountryName={initialCountry}
+          onSelectionChange={rememberMapSelection}
+        />
       ) : (
         <>
           <section className="rr-traditions-intro" aria-label="About the traditions page">

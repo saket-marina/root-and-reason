@@ -42,6 +42,20 @@ export default function RemedyDetailPage() {
   const [tab, setTab] = useState('About');
   const location = useLocation();
   const fromShelf = location.state?.from === '/shelf';
+  const fromMap = typeof location.state?.from === 'string' &&
+    location.state.from.startsWith('/traditions?');
+
+  const backTo = fromShelf
+    ? '/shelf'
+    : fromMap
+      ? location.state.from
+      : '/remedies';
+
+  const backLabel = fromShelf
+    ? 'Back to Shelf'
+    : fromMap
+      ? 'Back to origin map'
+      : 'Browse remedies';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,12 +65,12 @@ export default function RemedyDetailPage() {
     return () => controller.abort();
   }, []);
 
-  if (error) return <main className="page-main subpage" role="alert">{error} <Link to={fromShelf ? '/shelf' : '/remedies'}>{fromShelf ? 'Back to Shelf' : 'Browse remedies'}</Link></main>;
+  if (error) return <main className="page-main subpage" role="alert">{error} <Link to={backTo}>{backLabel}</Link></main>;
   if (!catalog) return <main className="page-main subpage">Loading remedy details…</main>;
 
   const remedy = catalog.remedies.find((item) => item.id === remedyId);
   if (!remedy) return (
-    <main className="page-main subpage"><h1>Remedy not found</h1><p>This remedy may have been removed from the catalog.</p><Link to={fromShelf ? '/shelf' : '/remedies'}>{fromShelf ? 'Back to Shelf' : 'Browse remedies'}</Link></main>
+    <main className="page-main subpage"><h1>Remedy not found</h1><p>This remedy may have been removed from the catalog.</p><Link to={backTo}>{backLabel}</Link></main>
   );
   const goalNames = (remedy.goalIds || []).map((id) => catalog.goals.find((goal) => goal.id === id)?.name).filter(Boolean);
   const studies = (remedy.studyIds || []).map((id) => catalog.studies.find((study) => study.id === id)).filter(Boolean);
@@ -65,7 +79,7 @@ export default function RemedyDetailPage() {
 
   return (
     <main className="page-main subpage rr-detail-page">
-      <Link className="text-link" to={fromShelf ? '/shelf' : '/remedies'}>← {fromShelf ? 'Back to Shelf' : 'Browse remedies'}</Link>
+      <Link className="text-link" to={backTo}>← {backLabel}</Link>      
       <p className="eyebrow">Remedy details</p>
       <h1>{remedy.name}</h1>
       {!!goalNames.length && <p className="detail-goals">{goalNames.join(' · ')}</p>}

@@ -31,7 +31,7 @@ function BarChart({ title, rows, field }) {
   );
 }
 
-export default function ComparePage({ selectedIds, onRemove }) {
+export default function ComparePage({ selectedIds, onRemove, storageError = '' }) {
   const location = useLocation();
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState('');
@@ -88,9 +88,11 @@ export default function ComparePage({ selectedIds, onRemove }) {
     return <main className="page-main subpage">Loading comparison…</main>;
   }
 
-  const selectedRemedies = selectedIds
-    .map((id) => catalog.remedies.find((remedy) => remedy.id === id))
-    .filter(Boolean);
+  const trayRemedies = selectedIds.map((id) =>
+    catalog.remedies.find((remedy) => remedy.id === id) || { id, name: 'Unavailable remedy' }
+  );
+  const selectedRemedies = trayRemedies.filter((remedy) => remedy.goalIds);
+  const hasUnavailableRemedies = selectedRemedies.length !== trayRemedies.length;
 
   const sharedGoalIds = getSharedGoals(selectedRemedies);
   const sharedGoals = catalog.goals.filter((goal) =>
@@ -98,7 +100,7 @@ export default function ComparePage({ selectedIds, onRemove }) {
   );
 
   const canCompare = selectedRemedies.length >= 2 &&
-    selectedRemedies.length <= 4 && sharedGoals.length > 0;
+    selectedRemedies.length <= 4 && sharedGoals.length > 0 && !hasUnavailableRemedies;
 
   const showingResults =
     canCompare &&
@@ -135,7 +137,11 @@ export default function ComparePage({ selectedIds, onRemove }) {
         participant counts, and cited research notes.
       </p>
 
-      <CompareTray remedies={selectedRemedies} onRemove={onRemove} />
+      {storageError && <p className="rr-feedback" role="status">{storageError}</p>}
+      <CompareTray remedies={trayRemedies} onRemove={onRemove} />
+      {hasUnavailableRemedies && <p className="rr-feedback">
+        Some selected remedies are no longer available. Remove them from the tray to continue.
+      </p>}
 
       <p>
         <Link className="text-link" to="/remedies">

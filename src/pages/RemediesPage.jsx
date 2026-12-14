@@ -4,7 +4,7 @@ import HealthGoalCard from '../components/HealthGoalCard.jsx';
 import RemedyCard from '../components/RemedyCard.jsx';
 import { fetchRemedyCatalog, findRemediesForGoal, searchCatalog } from '../data/remedyService.js';
 
-export default function RemediesPage({ selectedIds = [], addToCompare = null, removeFromCompare = null, activeGoalId, onGoalChange }) {
+export default function RemediesPage({ selectedIds = [], addToCompare = null, removeFromCompare = null, activeGoalId, onGoalChange, storageError = '' }) {
   const [catalog, setCatalog] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
@@ -53,6 +53,7 @@ export default function RemediesPage({ selectedIds = [], addToCompare = null, re
       onRemove: isSelected ? removeFromCompare : null,
       compareDisabled: isSelected || selectedIds.length >= 4,
       compareLabel: isSelected ? 'Added to compare' : 'Compare',
+      compareFull: !isSelected && selectedIds.length >= 4,
     };
   }
 
@@ -63,6 +64,7 @@ export default function RemediesPage({ selectedIds = [], addToCompare = null, re
       <p className="subpage-intro">
         Browse remedies by health goal and explore the information and research behind each one.
       </p>
+      {storageError && <p className="rr-feedback" role="status">{storageError}</p>}
       <form className="rr-search-form" role="search" onSubmit={handleSubmit}>
         <label htmlFor="rr-remedy-search">Search remedies or health goals</label>
         <div className="search-row">

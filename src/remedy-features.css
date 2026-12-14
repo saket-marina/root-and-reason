@@ -91,6 +91,21 @@
   color: #2e4b3b;
 }
 
+.detail-compare-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.detail-compare-status {
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .detail-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -188,9 +203,34 @@
   padding: 1rem;
   background: #f8f8f2;
   display: flex;
-  align-items: center;
+  align-items: start;
   justify-content: space-between;
   gap: 1.5rem;
+}
+
+.shelf-note-label {
+  display: block;
+  margin: 0.85rem 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.shelf-note {
+  display: block;
+  width: min(100%, 620px);
+  min-height: 5rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  resize: vertical;
+}
+
+.shelf-note:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
 }
 
 .shelf-item h3 {

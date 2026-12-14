@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchRemedyCatalog } from '../data/remedyService.js';
 import {
   clearShelf, clearSavedComparisons, clearSavedRemedies, getSavedComparisons, getSavedRemedies,
-  removeSavedComparison, removeSavedRemedy,
+  removeSavedComparison, removeSavedRemedy, updateSavedComparisonNote,
 } from '../data/shelfStorage.js';
 
 export default function RemedyShelfPage({ openComparison }) {
@@ -11,6 +11,9 @@ export default function RemedyShelfPage({ openComparison }) {
   const [error, setError] = useState('');
   const [savedRemedies, setSavedRemedies] = useState(getSavedRemedies);
   const [comparisons, setComparisons] = useState(getSavedComparisons);
+  const [comparisonNotes, setComparisonNotes] = useState(() => Object.fromEntries(
+    getSavedComparisons().map((item) => [item.id, item.note || ''])
+  ));
   const [query, setQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(null);
   const [message, setMessage] = useState('');
@@ -38,7 +41,9 @@ export default function RemedyShelfPage({ openComparison }) {
   useEffect(() => {
     const update = () => {
       setSavedRemedies(getSavedRemedies());
-      setComparisons(getSavedComparisons());
+      const savedComparisons = getSavedComparisons();
+      setComparisons(savedComparisons);
+      setComparisonNotes(Object.fromEntries(savedComparisons.map((item) => [item.id, item.note || ''])));
     };
     window.addEventListener('storage', update);
     window.addEventListener('remedy-shelf-change', update);
@@ -56,6 +61,12 @@ export default function RemedyShelfPage({ openComparison }) {
   function removeComparison(id) {
     if (!removeSavedComparison(id)) setMessage('Could not update browser storage.');
     else setMessage('Comparison removed from Shelf.');
+  }
+
+  function saveComparisonNote(item) {
+    const note = comparisonNotes[item.id] ?? item.note ?? '';
+    if (!updateSavedComparisonNote(item.id, note)) setMessage('Could not save the note in browser storage.');
+    else setMessage('Note saved.');
   }
 
   function handleClear() {
@@ -179,10 +190,15 @@ export default function RemedyShelfPage({ openComparison }) {
             const missing = item.remedyIds.some((id) => !catalog?.remedies.some((remedy) => remedy.id === id));
             const goal = catalog?.goals.find((g) => g.id === item.goalId);
             return <article key={item.id} className="shelf-item">
-              <div><h3>{names(item.remedyIds)}</h3><p>Health goal: {goal?.name || 'Unavailable'}</p>
+              <div><h3>{names(item.remedyIds)}</h3><p>Health goal: {goal?.name || (item.goalId ? 'Unavailable' : 'No shared health goal')}</p>
+                <label className="shelf-note-label" htmlFor={`comparison-note-${item.id}`}>Notes for this comparison</label>
+                <textarea id={`comparison-note-${item.id}`} className="shelf-note" rows="3" maxLength="1000"
+                  value={comparisonNotes[item.id] ?? item.note ?? ''} placeholder="Add a note for later"
+                  onChange={(event) => setComparisonNotes((current) => ({ ...current, [item.id]: event.target.value }))} />
                 {missing && <p>One or more remedies are no longer available.</p>}</div>
               <div className="shelf-actions">
                 {!missing && catalog && <button type="button" className="button button-primary" onClick={() => openComparison(item)}>Open comparison</button>}
+                <button type="button" className="button button-secondary" onClick={() => saveComparisonNote(item)}>Save note</button>
                 <button type="button" className="button button-secondary" onClick={() => removeComparison(item.id)}>Remove</button>
               </div>
             </article>;

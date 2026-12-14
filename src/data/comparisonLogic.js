@@ -11,7 +11,7 @@ export function getRemedyResearch(remedy, studies, goalId) {
 
   const matchingStudies = studies.filter((study) =>
     studyIds.includes(study.id) &&
-    (!study.healthGoalId || study.healthGoalId === goalId)
+    (!goalId || !study.healthGoalId || study.healthGoalId === goalId)
   );
 
   const humanStudies = matchingStudies.filter((study) => study.human);

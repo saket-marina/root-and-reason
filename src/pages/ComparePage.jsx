@@ -100,7 +100,7 @@ export default function ComparePage({ selectedIds, onRemove, storageError = '' }
   );
 
   const canCompare = selectedRemedies.length >= 2 &&
-    selectedRemedies.length <= 4 && sharedGoals.length > 0 && !hasUnavailableRemedies;
+    selectedRemedies.length <= 4 && !hasUnavailableRemedies;
 
   const showingResults =
     canCompare &&
@@ -108,7 +108,7 @@ export default function ComparePage({ selectedIds, onRemove, storageError = '' }
 
   const currentGoalId = sharedGoalIds.includes(goalId)
     ? goalId
-    : sharedGoalIds[0];
+    : sharedGoalIds[0] || '';
 
   const currentGoal = catalog.goals.find((goal) =>
     goal.id === currentGoalId
@@ -155,8 +155,7 @@ export default function ComparePage({ selectedIds, onRemove, storageError = '' }
 
       {selectedRemedies.length >= 2 && sharedGoals.length === 0 && (
         <p className="rr-feedback">
-          These remedies don't share a health goal and cannot be compared.
-          Remove a remedy or choose a different combination.
+          These remedies don't share a health goal. Their linked research will be compared across all goals.
         </p>
       )}
 
@@ -191,14 +190,14 @@ export default function ComparePage({ selectedIds, onRemove, storageError = '' }
 
       {showingResults && (
         <section aria-label="Comparison results">
-          <h2>Comparison for {currentGoal.name}</h2>
+          <h2>{currentGoal ? `Comparison for ${currentGoal.name}` : 'Research comparison across health goals'}</h2>
           <SaveComparisonButton remedyIds={comparedIds} goalId={currentGoalId} />
           <h3>Shared health goals</h3>
-          <ul>
+          {sharedGoals.length ? <ul>
             {sharedGoals.map((goal) => (
               <li key={goal.id}>{goal.name}</li>
             ))}
-          </ul>
+          </ul> : <p>These remedies do not have a health goal in common.</p>}
 
 
           <BarChart

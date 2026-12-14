@@ -6,6 +6,8 @@ import { supplementalCountryShapes } from '../data/supplementalCountryShapes.js'
 import { worldCountries } from '../data/worldCountries.js';
 import './traditions.css';
 
+const mapCountries = [...worldCountries, ...supplementalCountryShapes];
+
 const contextLabels = {
   documented_traditional_use: 'Documented traditional use',
   botanical_native_range: 'Botanical range',
@@ -191,23 +193,19 @@ function OriginMap({
     }));
     return [...uniqueRegions.values()].sort((a, b) => a.localeCompare(b));
   }, []);
-  const regionsByCountry = useMemo(() => Object.fromEntries(worldCountries.map((country) => [
+  const regionsByCountry = useMemo(() => Object.fromEntries(mapCountries.map((country) => [
     country.name,
     sourceRegions.filter((region) => countriesByRegion[region.toLocaleLowerCase()]?.includes(country.name)),
   ]).filter(([, regions]) => regions.length)), [sourceRegions]);
-  const mapCountries = useMemo(() => [...worldCountries, ...supplementalCountryShapes]
-    .filter((country) => regionsByCountry[country.name]), [regionsByCountry]);
-  const [selectedRegionNames, setSelectedRegionNames] = useState(() =>
-    initialCountryName
-      ? regionsByCountry[initialCountryName] || []
-      : initialRegionNames
-  );
-
   const [selectedCountryName, setSelectedCountryName] =
-    useState(initialCountryName);
+    useState(() => mapCountries.find((country) => country.name === initialCountryName)?.name || '');
+  const [selectedRegionNames, setSelectedRegionNames] = useState(() =>
+    selectedCountryName ? regionsByCountry[selectedCountryName] || [] : initialRegionNames
+  );
   const [hoveredCountryName, setHoveredCountryName] = useState('');
   const [mapFailed, setMapFailed] = useState(false);
-  const highlightedCountries = new Set(mapCountries.map((country) => country.name));
+  const previewCountry = hoveredCountryName || selectedCountryName;
+  const previewRegions = regionsByCountry[previewCountry];
   const selectedCountrySet = useMemo(() => selectedCountryName
     ? new Set([selectedCountryName])
     : new Set(selectedRegionNames.flatMap((region) => countriesByRegion[region.toLocaleLowerCase()] || [])),
@@ -245,7 +243,7 @@ function OriginMap({
       <button className="rr-back-link" type="button" onClick={onBack}>← Back to Traditions</button>
       <p className="eyebrow">Root &amp; Remedy</p>
       <h2 id="rr-origin-map-title">Remedy origins</h2>
-      <p className="rr-map-intro">Move over a highlighted area to preview its source regions. Select it to see the related remedy cards, stories, and sources below. The map uses current country shapes to represent broad and historical regions.</p>
+      <p className="rr-map-intro">Gold countries have linked remedies. Gray countries have no entries in this catalog. Select a country to see its details below. The map uses current country shapes to represent broad and historical regions.</p>
 
       {mapFailed ? (
         <div className="rr-map-unavailable" role="status">
@@ -262,7 +260,7 @@ function OriginMap({
                 {mapCountries.map((country) => {
                   const regionNames = regionsByCountry[country.name];
                   const isSelected = selectedCountrySet.has(country.name);
-                  const isHighlighted = highlightedCountries.has(country.name);
+                  const isHighlighted = Boolean(regionNames);
                   const isHovered = hoveredCountryName === country.name;
                   return (
                     <path
@@ -271,8 +269,8 @@ function OriginMap({
                       className={`rr-map-region${isHighlighted ? ' highlighted' : ''}${isSelected ? ' selected' : ''}${isHovered ? ' hovered' : ''}`}
                       fillRule="evenodd"
                       role="button"
-                      tabIndex="0"
-                      aria-label={`Show remedies for ${country.name}. Source regions: ${regionNames.join(', ')}`}
+                      tabIndex={isHighlighted ? 0 : -1}
+                      aria-label={isHighlighted ? `Show remedies for ${country.name}. Source regions: ${regionNames.join(', ')}` : `No remedies listed for ${country.name}`}
                       aria-describedby="rr-map-instructions"
                       aria-pressed={isSelected}
                       onPointerEnter={() => setHoveredCountryName(country.name)}
@@ -292,7 +290,14 @@ function OriginMap({
               </svg>
             </div>
           </div>
-          <p className="rr-map-instructions" id="rr-map-instructions">Use Tab to move through the country-shaped regions and Enter or Space to select one. You can also open the region list and choose a source region by name.</p>
+          <p className="rr-map-hint" role="status">
+            {previewCountry
+              ? previewRegions
+                ? `${previewCountry} — ${previewRegions.join(' · ')}`
+                : `No remedies are listed for ${previewCountry} yet.`
+              : 'Select a highlighted region to see its remedy cards.'}
+          </p>
+          <p className="rr-map-instructions" id="rr-map-instructions">Use Tab to move through highlighted countries and Enter or Space to select one. You can also open the region list and choose a source region by name.</p>
 
           <details className="rr-map-region-picker">
             <summary>Choose a source region by name</summary>
@@ -311,7 +316,7 @@ function OriginMap({
             </div>
           </details>
 
-          {selectedRegionNames.length ? (
+          {selectedRegionNames.length > 0 && (
             <section className="rr-region-results" aria-labelledby="rr-region-results-title">
               <h3 id="rr-region-results-title">{selectedCountryName ? `Remedies connected to ${selectedCountryName}` : `Remedies connected to ${selectedRegionNames[0]}`}</h3>
               <p className="rr-region-result-context">Source regions: {selectedRegionNames.join(' · ')}</p>
@@ -341,8 +346,6 @@ function OriginMap({
                 <p>No remedy cards are available for this region yet.</p>
               )}
             </section>
-          ) : (
-            <p className="rr-map-hint">Select a highlighted region to see its remedy cards.</p>
           )}
         </>
       )}

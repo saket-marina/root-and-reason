@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import {
   clearShelf, getSavedComparisons, getSavedRemedies,
-  removeSavedComparison, removeSavedRemedy, saveComparison, saveRemedy,
+  removeSavedComparison, removeSavedRemedy, saveComparison, saveRemedy, updateSavedComparisonNote,
 } from '../src/data/shelfStorage.js';
 
 const originalStorage = globalThis.localStorage;
@@ -117,6 +117,25 @@ test('removing one item preserves the other list', () => {
   assert.equal(removeSavedComparison(comparison.id), true);
   assert.deepEqual(getSavedRemedies(), []);
   assert.deepEqual(getSavedComparisons(), []);
+});
+
+test('editing a cross-goal note keeps the other comparison and does not create duplicates', () => {
+  const ids = ['honey-acute-cough', 'senna'];
+  assert.equal(saveComparison(ids, ''), true);
+  const saved = getSavedComparisons()[1];
+  assert.equal(saved.goalId, null);
+  writes = 0;
+  assert.equal(updateSavedComparisonNote(saved.id, 'Read later'), true);
+  assert.equal(saveComparison([...ids].reverse(), null), true);
+  assert.deepEqual(getSavedComparisons(), [comparison, { ...saved, note: 'Read later' }]);
+});
+
+test('a failed note update leaves the last saved note intact', () => {
+  assert.equal(updateSavedComparisonNote(comparison.id, 'First note'), true);
+  failWrites = true;
+  assert.equal(updateSavedComparisonNote(comparison.id, 'New note'), false);
+  assert.equal(getSavedComparisons()[0].note, 'First note');
+  assert.equal(changes, 1);
 });
 
 test('a corrupt older list does not hide the other saved items', () => {

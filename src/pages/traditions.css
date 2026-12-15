@@ -59,6 +59,7 @@
 .rr-map-region.highlighted { fill: #e2ca6488; stroke: var(--yellow-ink); }
 .rr-map-region.selected { fill: #d0b344aa; stroke: #5f4a12; stroke-width: 1.8; }
 .rr-map-region.hovered { fill: #c49b2e; stroke: #4f3c0d; stroke-width: 2; }
+.rr-map-region:not(.highlighted):is(.hovered, .selected) { fill: #b3bcae; stroke: #435445; }
 .rr-map-region:focus-visible { fill: #92b184bb; stroke: #173c25; stroke-width: 2.5; outline: none; }
 .rr-map-instructions { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .rr-map-region-picker { margin: 16px 0 26px; }

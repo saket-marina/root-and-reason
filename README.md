@@ -86,6 +86,13 @@ Run `npm run data:check` to check record links, citations, counts, and photo fil
 - The standard app and production build use bundled sample data. Local Firestore development uses rules that allow reads only from the remedy sample collections and do not allow writes.
 - External links opened in a new tab use `rel="noreferrer"` or `rel="noopener noreferrer"`. Browser storage reads are guarded against invalid data and storage errors.
 
+### Robustness
+
+- Pages show loading, empty, and error messages when catalog data or saved-item details are unavailable. Remedies and comparison pages offer a retry after a failed catalog load, and the origin map has a fallback message if its map image cannot load.
+- Catalog requests use `AbortController` so a request is canceled when its page is closed or replaced. This avoids updating a page after it is no longer being used.
+- Saved comparison and remedy data is checked when read from browser storage. Compare tray selection is limited to four unique remedies, and saved items can still be removed if their catalog details can’t be loaded.
+- `npm run data:check` checks remedy records, links, citations, counts, and photo files before the data is seeded.
+
 ### Responsivity
 
 - Layouts adjust at mobile breakpoints: navigation wraps, page spacing tightens, cards and detail sections stack, and comparison charts switch to a single-column layout on narrow screens.

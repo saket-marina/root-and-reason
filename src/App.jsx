@@ -256,7 +256,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/remedies" element={<RemediesPage selectedIds={selectedIds} addToCompare={addToCompare} removeFromCompare={removeFromCompare} activeGoalId={activeGoalId} onGoalChange={setActiveGoalId} storageError={compareStorageError} />} />
-        <Route path="/remedies/:remedyId" element={<RemedyDetailPage />} />
+        <Route path="/remedies/:remedyId" element={<RemedyDetailPage selectedIds={selectedIds} addToCompare={addToCompare} />} />
         <Route path="/compare" element={<ComparePage selectedIds={selectedIds} onRemove={removeFromCompare} storageError={compareStorageError} />} />
         <Route path="/traditions" element={<TraditionsPage />} />
         <Route

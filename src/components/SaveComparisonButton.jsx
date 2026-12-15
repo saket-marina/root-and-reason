@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getSavedComparisons, saveComparison } from '../data/shelfStorage.js';
 
 export default function SaveComparisonButton({ remedyIds, goalId }) {
-  const key = `${goalId}:${[...remedyIds].sort().join('|')}`;
+  const key = `${goalId || 'all-goals'}:${[...remedyIds].sort().join('|')}`;
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 

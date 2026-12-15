@@ -65,13 +65,21 @@ export function getSavedComparisons() {
 }
 
 export function saveComparison(remedyIds, goalId) {
-  if (remedyIds.length < 2 || remedyIds.length > 4 || !goalId) return false;
+  if (remedyIds.length < 2 || remedyIds.length > 4) return false;
   const ids = [...new Set(remedyIds)];
   if (ids.length !== remedyIds.length) return false;
-  const id = `${goalId}:${[...ids].sort().join('|')}`;
+  const normalizedGoalId = goalId || null;
+  const id = `${normalizedGoalId || 'all-goals'}:${[...ids].sort().join('|')}`;
   const saved = getSavedComparisons();
   if (saved.some((item) => item.id === id)) return true;
-  return saveItems(COMPARISONS_KEY, [...saved, { id, remedyIds: ids, goalId }]);
+  return saveItems(COMPARISONS_KEY, [...saved, { id, remedyIds: ids, goalId: normalizedGoalId, note: '' }]);
+}
+
+export function updateSavedComparisonNote(id, note) {
+  const saved = getSavedComparisons();
+  if (!saved.some((item) => item.id === id)) return false;
+  const updated = saved.map((item) => item.id === id ? { ...item, note } : item);
+  return saveItems(COMPARISONS_KEY, updated);
 }
 
 export function removeSavedComparison(id) {

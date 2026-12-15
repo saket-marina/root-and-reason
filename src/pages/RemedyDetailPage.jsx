@@ -35,7 +35,7 @@ function ClaimList({ remedy, ids, catalog }) {
   );
 }
 
-export default function RemedyDetailPage() {
+export default function RemedyDetailPage({ selectedIds = [], addToCompare = null }) {
   const { remedyId } = useParams();
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState('');
@@ -73,6 +73,8 @@ export default function RemedyDetailPage() {
     <main className="page-main subpage"><h1>Remedy not found</h1><p>This remedy may have been removed from the catalog.</p><Link to={backTo}>{backLabel}</Link></main>
   );
   const goalNames = (remedy.goalIds || []).map((id) => catalog.goals.find((goal) => goal.id === id)?.name).filter(Boolean);
+  const isSelected = selectedIds.includes(remedy.id);
+  const compareFull = selectedIds.length >= 4 && !isSelected;
   const studies = (remedy.studyIds || []).map((id) => catalog.studies.find((study) => study.id === id)).filter(Boolean);
   const originRecords = (remedy.originIds || []).map((id) => catalog.origins.find((origin) => origin.id === id)).filter(Boolean);
   const image = remedy.image;
@@ -93,6 +95,16 @@ export default function RemedyDetailPage() {
           <p>{remedy.summary}</p>
           <p className="detail-disclaimer">For learning only. This is not medical advice or a recommendation to use a remedy. Ask a healthcare professional about your own situation.</p>
           <SaveRemedyButton remedy={remedy} />
+          {addToCompare && <div className="detail-compare-actions">
+            <button className="button button-secondary" type="button" disabled={isSelected || compareFull}
+              aria-describedby="detail-compare-status" onClick={() => addToCompare(remedy.id)}>
+              {isSelected ? 'Added to compare' : 'Add to compare'}
+            </button>
+            <Link className="text-link" to="/compare">Compare tray ({selectedIds.length}/4)</Link>
+            <p id="detail-compare-status" className="detail-compare-status" role="status">
+              {compareFull ? 'The compare tray is full. Remove a remedy to add this one.' : isSelected ? 'This remedy is already in the compare tray.' : 'Choose up to four remedies to compare.'}
+            </p>
+          </div>}
         </div>
       </div>
 

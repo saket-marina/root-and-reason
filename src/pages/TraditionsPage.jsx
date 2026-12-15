@@ -207,7 +207,7 @@ function OriginMap({
     useState(initialCountryName);
   const [hoveredCountryName, setHoveredCountryName] = useState('');
   const [mapFailed, setMapFailed] = useState(false);
-  const highlightedCountries = hoveredCountryName ? new Set([hoveredCountryName]) : new Set();
+  const highlightedCountries = new Set(mapCountries.map((country) => country.name));
   const selectedCountrySet = useMemo(() => selectedCountryName
     ? new Set([selectedCountryName])
     : new Set(selectedRegionNames.flatMap((region) => countriesByRegion[region.toLocaleLowerCase()] || [])),
@@ -263,11 +263,12 @@ function OriginMap({
                   const regionNames = regionsByCountry[country.name];
                   const isSelected = selectedCountrySet.has(country.name);
                   const isHighlighted = highlightedCountries.has(country.name);
+                  const isHovered = hoveredCountryName === country.name;
                   return (
                     <path
                       key={country.name}
                       d={country.d}
-                      className={`rr-map-region${isHighlighted ? ' highlighted' : ''}${isSelected ? ' selected' : ''}`}
+                      className={`rr-map-region${isHighlighted ? ' highlighted' : ''}${isSelected ? ' selected' : ''}${isHovered ? ' hovered' : ''}`}
                       fillRule="evenodd"
                       role="button"
                       tabIndex="0"
